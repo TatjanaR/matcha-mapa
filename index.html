@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matcha Mapa – Podgorica</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: sans-serif; background: #f5f5f5; }
+  header { background: #1D9E75; color: white; padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header span { font-size: 22px; }
+  #map { width: 100%; height: calc(100vh - 54px); }
+</style>
+</head>
+<body>
+
+<header>
+  <span>🍵</span>
+  <h1>Matcha Mapa – Podgorica</h1>
+</header>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script>
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTJpIIfbL_ODJIvgA9BK2CG2eKUaTAxaW4id1bcpQvSV1PVjsYzsxU14ebdWHLFg_PSGvmFP8rQnbof/pub?gid=0&single=true&output=csv";
+
+const map = L.map('map').setView([42.4404, 19.2500], 14);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+const icon = L.divIcon({
+  html: '<div style="background:#1D9E75;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-size:16px;">🍵</div>',
+  className: '',
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
+  popupAnchor: [0, -18]
+});
+
+Papa.parse(CSV_URL, {
+  download: true,
+  header: true,
+  skipEmptyLines: true,
+  complete: function(results) {
+    results.data.forEach(row => {
+      const lat = parseFloat(row.Latitude || row.latitude);
+      const lng = parseFloat(row.Longitude || row.longitude);
+      const naziv = row.Naziv || row.naziv || 'Kafić';
+      const adresa = row.Adresa || row.adresa || '';
+      const napomena = row.Napomena || row.napomena || '';
+
+      if (!isNaN(lat) && !isNaN(lng)) {
+        L.marker([lat, lng], {icon})
+          .addTo(map)
+          .bindPopup(
+            `<b style="font-size:15px;">${naziv}</b><br>
+             <span style="color:#555;font-size:13px;">📍 ${adresa}</span>
+             ${napomena ? '<br><span style="color:#1D9E75;font-size:12px;">ℹ️ ' + napomena + '</span>' : ''}`
+          );
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>
